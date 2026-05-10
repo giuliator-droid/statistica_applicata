@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Homework 1 — Media e Varianza Online</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  /*
+   * ── VARIABILI CSS GLOBALI (:root) ──────────────────────────────
+   * Centralizzano tutti i colori e font usati nella pagina.
+   * Modificando questi valori si cambia l'intera palette in un colpo.
+   * --bg, --surface, --surface2 : livelli di sfondo (scuro → meno scuro)
+   * --border                    : colore delle linee di separazione
+   * --accent / --accent2 / --accent3 : viola, turchese, giallo per evidenziare
+   * --text / --muted            : testo principale e testo secondario/grigio
+   * --mono / --sans             : font monospazio (codice) e sans-serif (testo)
+   */
+  :root {
+    --bg: #0d0f14;
+    --surface: #151820;
+    --surface2: #1c2030;
+    --border: #2a2f42;
+    --accent: #7c6af7;
+    --accent2: #4ecdc4;
+    --accent3: #f7c26a;
+    --text: #e8eaf0;
+    --muted: #6b7394;
+    --success: #4ecdc4;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'IBM Plex Sans', sans-serif;
+  }
+
+  /* Reset universale: elimina margin/padding predefiniti del browser
+     e imposta box-sizing: border-box (padding incluso nella larghezza) */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  /* Stile del corpo pagina: sfondo scuro, font sans, padding verticale */
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    padding: 2rem 1.5rem 4rem;
+  }
+
+  /*
+   * Griglia decorativa di sfondo creata con pseudo-elemento ::before.
+   * Usa due gradienti lineari incrociati per simulare una griglia.
+   * position: fixed → resta ferma durante lo scroll.
+   * pointer-events: none → non intercetta i click dell'utente.
+   */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(var(--border) 1px, transparent 1px),
+      linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 40px 40px;
+    opacity: 0.25;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Contenitore centrale: larghezza massima 860px, centrato con margin auto.
+     z-index: 1 lo porta sopra la griglia decorativa (z-index: 0). */
+  .container { max-width: 860px; margin: 0 auto; position: relative; z-index: 1; }
+
+  /*
+   * ── HEADER ────────────────────────────────────────────────────
+   * Blocco in cima alla pagina con titolo, sottotitolo e tag corso.
+   * Un bordo inferiore separa visivamente l'header dal contenuto.
+   */
+  .header {
+    margin-bottom: 2.5rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .header-tag {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 0.6rem;
+  }
+  .header h1 {
+    font-family: var(--mono);
+    font-size: 26px;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.2;
+    margin-bottom: 0.5rem;
+  }
+  .header h1 span { color: var(--accent); }
+  .header-sub {
+    font-size: 14px;
+    color: var(--muted);
+    font-weight: 300;
+    line-height: 1.7;
+    max-width: 580px;
+  }
+
+  /*
+   * ── ETICHETTA DI SEZIONE (.section-label) ─────────────────────
+   * Riga orizzontale con testo in stile commento di codice (// ...).
+   * Il ::after crea una linea che si estende fino al bordo destro,
+   * separando visivamente le sezioni della pagina.
+   */
+  .section-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /*
+   * ── BLOCCHI COMMENTO (.comment-block) ─────────────────────────
+   * Riquadri in stile terminale usati per descrivere gli algoritmi.
+   * Il bordo sinistro colorato li distingue dal resto del contenuto.
+   * Font monospazio per richiamare l'estetica del codice sorgente.
+   */
+  .comment-block {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: 4px;
+    padding: 1rem 1.25rem;
+    margin-bottom: 1rem;
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--muted);
+  }
+  .comment-block .comment-title {
+    color: var(--accent2);
+    font-weight: 500;
+    display: block;
+    margin-bottom: 0.3rem;
+    font-size: 12px;
+  }
+  .comment-block code {
+    color: var(--accent3);
+    font-size: 12px;
+  }
+
+  /*
+   * ── CONTROLLI (slider) ────────────────────────────────────────
+   * Griglia a due colonne per gli slider di input.
+   * Ogni .control-group contiene: label, input range e valore attuale.
+   * accent-color applica il colore viola al cursore dello slider.
+   */
+  .controls-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
+  .control-group {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 1rem 1.25rem;
+  }
+  .control-group label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    display: block;
+    margin-bottom: 0.5rem;
+  }
+  .control-group input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+  .range-val {
+    font-family: var(--mono);
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--accent);
+    display: block;
+    margin-top: 4px;
+  }
+
+  /*
+   * ── PULSANTE PRINCIPALE ───────────────────────────────────────
+   * Pulsante a larghezza piena che avvia la simulazione.
+   * La transizione su opacity e transform dà feedback visivo al click.
+   */
+  .btn-generate {
+    width: 100%;
+    padding: 1rem;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 6px;
+    font-family: var(--mono);
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    transition: opacity 0.15s, transform 0.1s;
+    margin-bottom: 1.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .btn-generate:hover { opacity: 0.88; }
+  .btn-generate:active { transform: scale(0.99); }
+  .btn-generate.running { background: var(--surface2); color: var(--accent); border: 1px solid var(--accent); }
+
+  /*
+   * ── RIQUADRO STREAM ───────────────────────────────────────────
+   * Mostra i numeri generati dopo ogni click sul pulsante.
+   * .num-new evidenzia in turchese i numeri dell'ultima generazione.
+   * word-break: break-all impedisce overflow orizzontale con molti numeri.
+   */
+  .stream-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 1rem 1.25rem;
+    margin-bottom: 1.5rem;
+    min-height: 60px;
+  }
+  .stream-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+  }
+  .stream-numbers {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--accent3);
+    line-height: 1.8;
+    word-break: break-all;
+    min-height: 28px;
+  }
+  .stream-numbers .num-new {
+    color: var(--accent2);
+    font-weight: 600;
+  }
+
+  /*
+   * ── GRIGLIA RISULTATI ─────────────────────────────────────────
+   * Due card affiancate: una per Welford (bordo viola) e una per
+   * Naive (bordo giallo). Ogni card mostra n, media, varianza, std.
+   * .metric-val.updated → flash turchese quando il valore cambia.
+   */
+  .results-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .algo-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 1.25rem;
+    transition: border-color 0.2s;
+  }
+  .algo-card.welford { border-top: 3px solid var(--accent); }
+  .algo-card.naive   { border-top: 3px solid var(--accent3); }
+
+  .algo-name {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 0.75rem;
+  }
+  .algo-card.welford .algo-name { color: var(--accent); }
+  .algo-card.naive   .algo-name { color: var(--accent3); }
+
+  .metric-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .metric-row:last-child { border-bottom: none; }
+  .metric-key {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .metric-val {
+    font-family: var(--mono);
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text);
+    transition: color 0.3s;
+  }
+  .metric-val.updated { color: var(--accent2); }
+
+  /*
+   * ── CARD CONFRONTO (.diff-card) ───────────────────────────────
+   * Mostra le differenze assolute e relative tra i due algoritmi.
+   * Il colore di .diff-val cambia dinamicamente via JS:
+   *   .zero  (turchese) → nessuna differenza significativa
+   *   .small (giallo)   → piccolo errore numerico
+   *   .large (rosso)    → instabilità numerica evidente del naive
+   */
+  /* ── Log textarea (rimossa) ── */
+  .log-wrapper {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .log-header {
+    background: var(--surface2);
+    padding: 0.5rem 1rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+  }
+  .log-title {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+  .btn-clear {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    background: none;
+    border: none;
+    cursor: pointer;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding: 2px 8px;
+    border-radius: 3px;
+    transition: color 0.15s;
+  }
+  .btn-clear:hover { color: var(--accent); }
+
+  #log-output {
+    width: 100%;
+    height: 320px;
+    background: var(--bg);
+    color: var(--accent2);
+    font-family: var(--mono);
+    font-size: 12.5px;
+    line-height: 1.8;
+    padding: 1rem;
+    border: none;
+    resize: vertical;
+    outline: none;
+  }
+
+  /* ── Diff section ── */
+  .diff-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 1.25rem;
+    margin-top: 1rem;
+  }
+  .diff-title {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 0.75rem;
+  }
+  .diff-row {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--mono);
+    font-size: 13px;
+    padding: 5px 0;
+  }
+  .diff-label { color: var(--muted); }
+  .diff-val { font-weight: 500; }
+  .diff-val.zero  { color: var(--accent2); }
+  .diff-val.small { color: var(--accent3); }
+  .diff-val.large { color: #f77; }
+
+  /* ── Animations ── */
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+  .running-dot { display: inline-block; width: 7px; height: 7px; background: var(--accent2); border-radius: 50%; margin-right: 8px; animation: blink 0.8s infinite; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- ── HEADER ── -->
+  <div class="header">
+    <div class="header-tag">// Homework 1 · Statistica Applicata</div>
+    <h1>Media &amp; Varianza <span>Online</span></h1>
+    <p class="header-sub">
+      Confronto tra l'algoritmo di Welford (numericamente stabile) e l'algoritmo naive
+      su uno stream di numeri casuali generati in tempo reale.
+    </p>
+  </div>
+
+  <!-- ── CONTROLLI ── -->
+  <div class="section-label">// parametri generazione</div>
+  <div class="controls-grid">
+    <div class="control-group">
+      <label>Numeri nello stream</label>
+      <input type="range" id="slider-count" min="10" max="500" value="50" step="10"
+             oninput="document.getElementById('val-count').textContent=this.value">
+      <span class="range-val" id="val-count">50</span>
+    </div>
+    <div class="control-group">
+      <label>Range valori (0 … max)</label>
+      <input type="range" id="slider-range" min="10" max="100000" value="1000" step="100"
+             oninput="document.getElementById('val-range').textContent=Number(this.value).toLocaleString('it-IT')">
+      <span class="range-val" id="val-range">1.000</span>
+    </div>
+  </div>
+
+  <button class="btn-generate" id="btn-gen" onclick="runSimulation()">
+    ▶ Genera stream &amp; calcola
+  </button>
+
+  <!-- ── STREAM ── -->
+  <div class="section-label">// stream di dati</div>
+  <div class="stream-box">
+    <div class="stream-label">Numeri generati</div>
+    <div class="stream-numbers" id="stream-display">—</div>
+  </div>
+
+  <!-- ── RISULTATI ── -->
+  <div class="section-label">// risultati</div>
+  <div class="results-grid">
+    <div class="algo-card welford">
+      <div class="algo-name">Welford (online)</div>
+      <div class="metric-row">
+        <span class="metric-key">n</span>
+        <span class="metric-val" id="w-n">—</span>
+      </div>
+      <div class="metric-row">
+        <span class="metric-key">Media</span>
+        <span class="metric-val" id="w-mean">—</span>
+      </div>
+      <div class="metric-row">
+        <span class="metric-key">Varianza</span>
+        <span class="metric-val" id="w-var">—</span>
+      </div>
+      <div class="metric-row">
+        <span class="metric-key">Dev. Std</span>
+        <span class="metric-val" id="w-std">—</span>
+      </div>
+    </div>
+    <div class="algo-card naive">
+      <div class="algo-name">Naive (batch)</div>
+      <div class="metric-row">
+        <span class="metric-key">n</span>
+        <span class="metric-val" id="n-n">—</span>
+      </div>
+      <div class="metric-row">
+        <span class="metric-key">Media</span>
+        <span class="metric-val" id="n-mean">—</span>
+      </div>
+      <div class="metric-row">
+        <span class="metric-key">Varianza</span>
+        <span class="metric-val" id="n-var">—</span>
+      </div>
+      <div class="metric-row">
+        <span class="metric-key">Dev. Std</span>
+        <span class="metric-val" id="n-std">—</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── DIFFERENZA ── -->
+  <div class="diff-card">
+    <div class="diff-title">// confronto numerico tra i due algoritmi</div>
+    <div class="diff-row">
+      <span class="diff-label">Δ Media (|Welford − Naive|)</span>
+      <span class="diff-val" id="diff-mean">—</span>
+    </div>
+    <div class="diff-row">
+      <span class="diff-label">Δ Varianza (|Welford − Naive|)</span>
+      <span class="diff-val" id="diff-var">—</span>
+    </div>
+    <div class="diff-row">
+      <span class="diff-label">Errore relativo varianza</span>
+      <span class="diff-val" id="diff-rel">—</span>
+    </div>
+  </div>
+
+
+</div>
+
+<script>
+/*
+ * ============================================================
+ *  STEP 1 — GENERATORE DI NUMERI CASUALI (stream di dati)
+ *
+ *  Questa funzione simula l'arrivo di uno stream di dati casuali,
+ *  come potrebbe accadere in un sistema di acquisizione in tempo reale.
+ *
+ *  Math.random() → restituisce un numero float in [0, 1)
+ *  Moltiplicato per maxVal → scala il valore al range scelto
+ *  toFixed(2)             → arrotonda a 2 cifre decimali
+ *  parseFloat()           → riconverte la stringa in numero
+ *
+ *  Parametri:
+ *    count  → quanti numeri generare (letto dallo slider)
+ *    maxVal → valore massimo del range (letto dallo slider)
+ *  Ritorna: array di numeri casuali
+ * ============================================================
+ */
+function generateStream(count, maxVal) {
+  const stream = [];                               // array vuoto che conterrà i dati
+  for (let i = 0; i < count; i++) {
+    const x = parseFloat((Math.random() * maxVal).toFixed(2)); // genera e arrotonda
+    stream.push(x);                                // aggiunge il numero allo stream
+  }
+  return stream;
+}
+
+/*
+ * ============================================================
+ *  STEP 2 — ALGORITMO NAIVE
+ *
+ *  Approccio classico "a due passate" compresso in una sola:
+ *  accumula la somma semplice (sum) e la somma dei quadrati (sumSq),
+ *  poi calcola media e varianza a fine ciclo.
+ *
+ *  Formule usate:
+ *    Media    = sum / n
+ *    Varianza = (sumSq − sum²/n) / n    [formula di Koenig-Huygens]
+ *    StdDev   = √Varianza
+ *
+ *  PROBLEMA NOTO — cancellazione numerica:
+ *  Se i valori sono molto grandi (es. range 100.000), sumSq e sum²/n
+ *  diventano numeri enormi quasi uguali. La loro differenza perde
+ *  cifre significative → la varianza risultante è imprecisa.
+ *  Questo è il motivo per cui l'algoritmo di Welford è preferibile.
+ * ============================================================
+ */
+function naiveAlgorithm(stream) {
+  let sum   = 0;    // Σxᵢ — somma di tutti i valori
+  let sumSq = 0;    // Σxᵢ² — somma dei quadrati di tutti i valori
+  const n   = stream.length;
+  const log = [];   // array di stringhe per il log interno (non più mostrato in UI)
+
+  log.push("=== ALGORITMO NAIVE ===");
+  log.push(`Elaboro ${n} valori...`);
+  log.push("Accumulo sum = Σxᵢ  e  sumSq = Σxᵢ²");
+
+  // Ciclo unico: somma i valori e i loro quadrati
+  for (let i = 0; i < n; i++) {
+    const x = stream[i];
+    sum   += x;         // accumula somma
+    sumSq += x * x;     // accumula somma dei quadrati
+
+    // Traccia i primi 5 passi nel log interno
+    if (i < 5) {
+      log.push(`  i=${i+1}: x=${x}  →  sum=${sum.toFixed(4)}  sumSq=${sumSq.toFixed(4)}`);
+    }
+    if (i === 5 && n > 6) log.push(`  ... (${n-5} passi rimanenti omessi)`);
+  }
+
+  // Calcolo finale dei risultati
+  const mean     = sum / n;                              // media aritmetica
+  const variance = (sumSq - (sum * sum) / n) / n;       // varianza (formula naive)
+  const std      = Math.sqrt(Math.max(0, variance));     // deviazione standard
+
+  log.push(`\nRisultato Naive:`);
+  log.push(`  sum    = ${sum.toFixed(6)}`);
+  log.push(`  sumSq  = ${sumSq.toFixed(6)}`);
+  log.push(`  Media  = sum/n = ${mean.toFixed(8)}`);
+  log.push(`  Var    = (sumSq − sum²/n)/n = ${variance.toFixed(8)}`);
+  log.push(`  StdDev = √Var = ${std.toFixed(8)}`);
+
+  return { mean, variance, std, log };
+}
+
+/*
+ * ============================================================
+ *  STEP 3 — ALGORITMO DI WELFORD (online, single-pass)
+ *
+ *  Inventato da B. P. Welford nel 1962. Aggiorna media e varianza
+ *  in modo incrementale: elabora un valore alla volta senza
+ *  dover conservare tutti i dati precedenti in memoria.
+ *
+ *  Variabili di stato:
+ *    n    → contatore degli elementi elaborati finora
+ *    mean → media corrente aggiornata a ogni passo
+ *    M2   → somma degli scarti al quadrato (usata per la varianza)
+ *
+ *  Formula di aggiornamento per ogni nuovo valore x:
+ *    n     += 1
+ *    delta  = x − mean_vecchia        ← scarto rispetto alla media precedente
+ *    mean  += delta / n               ← aggiorna la media
+ *    delta2 = x − mean_nuova          ← scarto rispetto alla nuova media
+ *    M2    += delta * delta2           ← aggiorna M2 (prodotto dei due delta)
+ *
+ *  Al termine: Varianza = M2 / n
+ *
+ *  PERCHÉ È STABILE: lavora sempre su differenze (delta) che sono
+ *  piccole rispetto ai valori assoluti, evitando la cancellazione numerica.
+ * ============================================================
+ */
+function welfordAlgorithm(stream) {
+  let n    = 0;    // numero di elementi elaborati
+  let mean = 0;    // media corrente (aggiornata incrementalmente)
+  let M2   = 0;    // somma degli scarti al quadrato (per la varianza)
+  const log = [];
+
+  log.push("=== ALGORITMO DI WELFORD ===");
+  log.push("Aggiornamento online: un dato alla volta\n");
+
+  for (let i = 0; i < stream.length; i++) {
+    const x     = stream[i];
+    n          += 1;
+    const delta  = x - mean;       // scostamento di x dalla media PRECEDENTE
+    mean        += delta / n;      // aggiorna la media con il nuovo valore
+    const delta2 = x - mean;       // scostamento di x dalla media NUOVA
+    M2          += delta * delta2; // aggiorna M2: prodotto dei due delta
+
+    if (i < 5) {
+      log.push(`  i=${i+1}: x=${x}  δ=${delta.toFixed(4)}  mean=${mean.toFixed(6)}  M2=${M2.toFixed(6)}`);
+    }
+    if (i === 5 && stream.length > 6) log.push(`  ... (${stream.length-5} passi rimanenti omessi)`);
+  }
+
+  // Calcolo finale
+  const variance = M2 / n;                          // varianza di popolazione
+  const std      = Math.sqrt(Math.max(0, variance));// deviazione standard
+
+  log.push(`\nRisultato Welford:`);
+  log.push(`  M2       = ${M2.toFixed(6)}`);
+  log.push(`  Media    = ${mean.toFixed(8)}`);
+  log.push(`  Var      = M2/n = ${variance.toFixed(8)}`);
+  log.push(`  StdDev   = √Var = ${std.toFixed(8)}`);
+
+  return { mean, variance, std, log };
+}
+
+/*
+ * ============================================================
+ *  STEP 4 — CONFRONTO TRA I DUE ALGORITMI
+ *
+ *  compareDiff() calcola:
+ *    absD → differenza assoluta |Welford − Naive|
+ *    relD → errore relativo: absD / |Welford|
+ *
+ *  Un errore relativo vicino a 0 indica che i due algoritmi
+ *  concordano. Un errore grande segnala instabilità del naive.
+ *
+ *  fmt() → formatta un numero con d decimali, oppure '—' se non valido
+ *  updateMetric() → aggiorna il testo di un elemento HTML e applica
+ *                   un flash di colore (classe CSS 'updated') per
+ *                   segnalare visivamente che il valore è cambiato
+ * ============================================================
+ */
+function compareDiff(wVar, nVar) {
+  const absD = Math.abs(wVar - nVar);                      // differenza assoluta
+  const relD = wVar !== 0 ? (absD / Math.abs(wVar)) : 0;  // errore relativo
+  return { absD, relD };
+}
+
+function fmt(v, d = 6) {
+  return typeof v === 'number' ? v.toFixed(d) : '—'; // formatta o restituisce '—'
+}
+
+// Aggiorna il contenuto testuale di un elemento e applica animazione flash
+function updateMetric(id, val, decimals = 6) {
+  const el = document.getElementById(id);  // cerca l'elemento nel DOM per id
+  if (!el) return;                          // esce se l'elemento non esiste
+  el.textContent = fmt(val, decimals);      // scrive il valore formattato
+  el.classList.add('updated');             // aggiunge classe → flash turchese (CSS)
+  setTimeout(() => el.classList.remove('updated'), 600); // rimuove la classe dopo 600ms
+}
+
+/*
+ * ============================================================
+ *  STEP 5 — FUNZIONE PRINCIPALE: runSimulation()
+ *
+ *  Viene chiamata al click del pulsante "Genera stream & calcola".
+ *  Coordina tutti i passi:
+ *    1. Legge i parametri dagli slider HTML
+ *    2. Genera lo stream di numeri casuali
+ *    3. Mostra i numeri nel riquadro stream
+ *    4. Esegue entrambi gli algoritmi sullo stesso stream
+ *    5. Aggiorna le card dei risultati (Welford e Naive)
+ *    6. Calcola e mostra le differenze, con colore semantico
+ * ============================================================
+ */
+function runSimulation() {
+  // --- Lettura parametri dagli slider ---
+  const count  = parseInt(document.getElementById('slider-count').value);  // n. di valori
+  const maxVal = parseFloat(document.getElementById('slider-range').value); // range max
+
+  // --- Generazione stream ---
+  const stream = generateStream(count, maxVal);
+
+  // --- Visualizzazione stream (max 80 valori per non sovraccaricare la UI) ---
+  const disp = document.getElementById('stream-display');
+  const preview = stream.slice(0, 80).join(', ');
+  disp.innerHTML = `<span class="num-new">${preview}</span>${stream.length > 80 ? ` ... (+${stream.length-80} altri)` : ''}`;
+
+  // --- Esecuzione degli algoritmi sullo stesso stream ---
+  const wResult = welfordAlgorithm(stream); // risultati Welford
+  const nResult = naiveAlgorithm(stream);   // risultati Naive
+  const diff    = compareDiff(wResult.variance, nResult.variance); // confronto varianze
+  const diffM   = Math.abs(wResult.mean - nResult.mean);           // confronto medie
+
+  // --- Aggiornamento card Welford ---
+  updateMetric('w-n',    count, 0);          // numero di valori (intero)
+  updateMetric('w-mean', wResult.mean);      // media con 6 decimali
+  updateMetric('w-var',  wResult.variance);  // varianza
+  updateMetric('w-std',  wResult.std);       // deviazione standard
+
+  // --- Aggiornamento card Naive ---
+  updateMetric('n-n',    count, 0);
+  updateMetric('n-mean', nResult.mean);
+  updateMetric('n-var',  nResult.variance);
+  updateMetric('n-std',  nResult.std);
+
+  // --- Sezione confronto: differenze assolute e relative ---
+  const dMEl  = document.getElementById('diff-mean'); // elemento Δ Media
+  const dVEl  = document.getElementById('diff-var');  // elemento Δ Varianza
+  const dREl  = document.getElementById('diff-rel');  // elemento Errore relativo
+
+  dMEl.textContent = diffM.toExponential(4);               // notazione scientifica
+  dVEl.textContent = diff.absD.toExponential(4);
+  dREl.textContent = (diff.relD * 100).toFixed(8) + ' %';  // percentuale con 8 decimali
+
+  // Colora l'errore relativo in base alla sua entità:
+  //   < 1e-10  → turchese (.zero)  : nessuna differenza apprezzabile
+  //   < 1e-5   → giallo  (.small)  : piccola imprecisione
+  //   altrimenti → rosso (.large)  : instabilità numerica del naive
+  dREl.className = 'diff-val ' + (diff.relD < 1e-10 ? 'zero' : diff.relD < 1e-5 ? 'small' : 'large');
+}
+</script>
+</body>
+</html>
+`.replace(/`\);/g, "');")
